@@ -203,6 +203,7 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 		props.videoSourcePath,
 		props.sourceDurationMs,
 		props.cursorTelemetry,
+		props.locale,
 		running,
 		presetId,
 		providerId,
