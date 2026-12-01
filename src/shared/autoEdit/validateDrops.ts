@@ -3,8 +3,12 @@ import type { AutoEditDrop, AutoEditDropType } from "./types";
 
 const DROP_TYPES = new Set<AutoEditDropType>(["retake", "false_start", "filler"]);
 
-/** A window where the model drops more than this share of clauses is ignored. */
-export const MAX_DROPPED_SHARE = 0.5;
+/**
+ * A window where the model drops more than this share of clauses is ignored.
+ * Retakes can legitimately be most of a short passage, so only a near-total
+ * removal is treated as a model failure.
+ */
+export const MAX_DROPPED_SHARE = 0.8;
 
 export interface DropValidation {
 	drops: AutoEditDrop[];
@@ -70,7 +74,7 @@ export function validateDrops(
 	}
 
 	const coreCount = window.coreIds.size;
-	if (coreCount >= 4 && accepted.size / coreCount > MAX_DROPPED_SHARE) {
+	if (coreCount >= 6 && accepted.size / coreCount > MAX_DROPPED_SHARE) {
 		warnings.push(
 			`The agent wanted to remove ${accepted.size} of ${coreCount} clauses in one passage; that passage was left untouched.`,
 		);

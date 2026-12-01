@@ -1,5 +1,5 @@
 import type { AutoEditPreset } from "./presets";
-import type { AutoEditClause } from "./types";
+import { type AutoEditClause, MAX_AUTO_EDIT_INSTRUCTIONS } from "./types";
 
 /** JSON schema every provider must follow. Ids only, never timestamps. */
 export const AUTO_EDIT_DROPS_SCHEMA = {
@@ -26,16 +26,16 @@ export const AUTO_EDIT_DROPS_SCHEMA = {
 
 function describeTypes(preset: AutoEditPreset): string {
 	const lines = [
-		'- "retake": the speaker says the same thing again because the first attempt was wrong or unsatisfying. Drop the earlier attempt(s), set keptId to the clause holding the LAST complete take.',
+		'- "retake": a clause that belongs to an earlier, unsatisfying attempt at a passage the speaker says again later. Set keptId to the first clause of the take that is kept.',
 	];
 	if (preset.dropTypes.includes("false_start")) {
 		lines.push(
-			'- "false_start": a sentence abandoned after a few words and never finished, or a stutter ("donc on va… donc on va ouvrir").',
+			'- "false_start": a sentence abandoned after a few words, or a stutter, that is not part of a longer retake.',
 		);
 	}
 	if (preset.dropTypes.includes("filler")) {
 		lines.push(
-			'- "filler": a clause that is ONLY filler or hesitation with no meaning ("euh", "bon bah", "donc euh voilà"). Do not drop "du coup", "voilà", "alors" when they carry meaning in a sentence.',
+			'- "filler": a clause that is only hesitation with no content ("euh", "bon bah", "donc euh voilà"). Words like "du coup", "voilà", "alors" inside a real sentence are not fillers.',
 		);
 	}
 	return lines.join("\n");
@@ -46,23 +46,46 @@ export function buildAutoEditPrompt(
 	preset: AutoEditPreset,
 	language?: string,
 	reasonLocale?: string,
+	instructions?: string,
 ): string {
 	const reasonLanguage = reasonLocale?.toLowerCase().startsWith("fr") ? "French" : "English";
 	const transcript = clauses.map((clause) => `[${clause.id}] ${clause.text}`).join("\n");
-	return `You are the editor of a screen recording with voice-over (a tutorial or a demo). The transcript below is split into numbered clauses. Spoken language: ${language || "auto-detected (often French)"}.
+	const authorInstructions = instructions?.trim().slice(0, MAX_AUTO_EDIT_INSTRUCTIONS);
+	return `You edit a screen recording with voice-over (a tutorial or a demo). The speaker recorded in one go: when they were not happy with what they said, they simply started the passage again, often without announcing it. Your job is to keep only the final, good take of every passage, so the viewer hears each idea once.
 
-Find the clauses to REMOVE so the video keeps only the good takes. Allowed types:
+The transcript is split into numbered clauses. Spoken language: ${language || "auto-detected (often French)"}.
+
+How to work:
+1. Read the whole transcript first and follow what the speaker is trying to say.
+2. Group the clauses into takes. Two stretches are takes of the same passage when they try to convey the same information or play the same role (for example several attempts at the introduction), even if the wording differs, one of them wanders off into a digression, or it is cut off. A restart often reuses the same opening words ("Bonjour, aujourd'hui…", "Donc là on va…"), but it does not have to, and it rarely contains words like "je reprends".
+3. Keep the last complete take of each passage, unless it is clearly worse than an earlier one. Remove every clause of the earlier attempts, including their digressions and unfinished sentences.
+4. Content that adds new information, continues the explanation, or repeats something on purpose (emphasis, a recap, a list) is not a retake. Keep it.
+
+Removal types:
 ${describeTypes(preset)}
 
-Rules:
-- Return clause ids only. Never invent ids.
-- For a retake, always keep the last complete version, unless it is clearly worse (cut off, abandoned).
-- Explicit restart markers are strong signals: "non attends", "je reprends", "je recommence", "pardon", "bref", "let me redo that", "sorry", "wait". When one appears, drop BOTH the abandoned attempt just before it AND the clause holding the marker, and keep the new attempt that follows.
-- Example: [S010] "donc on va ouvrir le" / [S011] "non attends je reprends" / [S012] "donc on va ouvrir le fichier." → drop S010 (retake, keptId S012) and S011 (retake, keptId S012).
-- Do NOT remove intentional repetitions used for emphasis, enumerations, or anything that adds information.
-- When unsure, keep the clause. Removing good content is worse than keeping a small mistake.
-- Write every reason in ${reasonLanguage}, under 12 words.
+Example (not from this video):
+[S001] Salut, aujourd'hui on va voir comment configurer Docker.
+[S002] Salut à tous, aujourd'hui je vais vous montrer comment moi j'utilise Docker pour, enfin, pour déployer
+[S003] d'ailleurs j'ai déjà installé Docker sur la machine qui
+[S004] Salut à tous, aujourd'hui je vais vous montrer comment déployer une application avec Docker.
+[S005] Comme vous le voyez, Docker est déjà installé.
+→ S001, S002 and S003 are earlier takes of the introduction: drop them as "retake" with keptId "S004". Keep S004 and S005.
 
+Rules:
+- Return clause ids only, never invent ids.
+- Be decisive with clear retakes; keep a clause when it is genuinely ambiguous.
+- Write every reason in ${reasonLanguage}, under 12 words.
+${
+	authorInstructions
+		? `
+Instructions from the video's author. Follow them; they take precedence over the guidance above:
+"""
+${authorInstructions}
+"""
+`
+		: ""
+}
 Transcript:
 ${transcript}
 

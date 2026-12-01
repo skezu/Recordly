@@ -55,6 +55,9 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 	const [presetId, setPresetId] = useState<AutoEditPresetId>(DEFAULT_AUTO_EDIT_PRESET);
 	const [providerId, setProviderId] = useState<AutoEditProviderId>("none");
 	const [model, setModel] = useState<string | undefined>();
+	const [instructions, setInstructions] = useState("");
+	const instructionsRef = useRef(instructions);
+	instructionsRef.current = instructions;
 	const [providers, setProviders] = useState<AutoEditProviderStatus[]>([]);
 	const [providersLoading, setProvidersLoading] = useState(false);
 	const [startingOllama, setStartingOllama] = useState(false);
@@ -102,6 +105,7 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 			setPresetId(settings.presetId);
 			setProviderId(settings.providerId);
 			setModel(settings.model);
+			setInstructions(settings.instructions ?? "");
 		});
 		void loadProviders();
 		return () => {
@@ -128,12 +132,26 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 		void api.setSettings({ presetId, providerId, model });
 	}, [api, presetId, providerId, model]);
 
+	// Typing guidance shouldn't rewrite the settings file on every keystroke.
+	useEffect(() => {
+		if (!api) return;
+		const timer = window.setTimeout(() => void api.setSettings({ instructions }), 500);
+		return () => window.clearTimeout(timer);
+	}, [api, instructions]);
+
 	// Show the last analysis for this video and settings without running it again.
 	useEffect(() => {
 		if (!api || !props.videoSourcePath) return;
 		let disposed = false;
 		void api
-			.getCachedAnalysis({ videoPath: props.videoSourcePath, presetId, providerId, model })
+			.getCachedAnalysis({
+				videoPath: props.videoSourcePath,
+				presetId,
+				providerId,
+				model,
+				// Read, not a dependency: editing guidance keeps the current results on screen.
+				instructions: instructionsRef.current,
+			})
 			.then((cached) => {
 				if (disposed) return;
 				setResult(cached);
@@ -177,6 +195,7 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 				presetId,
 				providerId,
 				model: providerId === "none" ? undefined : model,
+				instructions: providerId === "none" ? undefined : instructions,
 				captionModelId: savedCaptionModelId(),
 				reasonLocale: props.locale,
 				sourceDurationMs: props.sourceDurationMs,
@@ -208,6 +227,7 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 		presetId,
 		providerId,
 		model,
+		instructions,
 	]);
 
 	const cancel = useCallback(() => {
@@ -346,6 +366,8 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 		setProviderId,
 		model,
 		setModel,
+		instructions,
+		setInstructions,
 		providers,
 		providersLoading,
 		refreshProviders: () => loadProviders(true),

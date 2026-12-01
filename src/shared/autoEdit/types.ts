@@ -65,6 +65,8 @@ export interface AutoEditAnalysisResult {
 	proposals: AutoEditProposal[];
 	warnings: string[];
 	createdAt: string;
+	/** The author's guidance used for this analysis, so a change invalidates the cache. */
+	instructions?: string;
 }
 
 export type AutoEditStage = "audio" | "transcript" | "silence" | "screen" | "agent" | "plan";
@@ -97,7 +99,11 @@ export interface AutoEditSettings {
 	presetId: AutoEditPresetId;
 	providerId: AutoEditProviderId;
 	model?: string;
+	/** Free-form guidance for the agent, written by the user. */
+	instructions?: string;
 }
+
+export const MAX_AUTO_EDIT_INSTRUCTIONS = 2000;
 
 export interface AutoEditAnalyzeRequest {
 	requestId: string;
@@ -109,6 +115,7 @@ export interface AutoEditAnalyzeRequest {
 	captionModelId?: string;
 	/** UI locale, for the reasons the agent writes. */
 	reasonLocale?: string;
+	instructions?: string;
 	/** Recording length as the editor sees it. */
 	sourceDurationMs?: number;
 	/** Source-time ranges where the cursor moves or clicks. */

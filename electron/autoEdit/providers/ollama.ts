@@ -50,6 +50,67 @@ export async function startOllama(): Promise<boolean> {
 	return false;
 }
 
+/** Long enough for a full list of drops; stops a model that never closes its JSON. */
+const MAX_OUTPUT_TOKENS = 4096;
+
+/**
+ * Stream the reply so headers arrive at once: a non-streamed answer from a large
+ * local model can exceed Node fetch's 300 s header timeout. Thinking is turned
+ * off because some local models (gemma4) otherwise reason without end here.
+ */
+async function chat(
+	request: CompletionRequest,
+	signal: AbortSignal,
+	disableThinking: boolean,
+): Promise<string> {
+	const response = await fetch(`${OLLAMA_URL}/api/chat`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		signal,
+		body: JSON.stringify({
+			model: request.model,
+			stream: true,
+			...(disableThinking ? { think: false } : {}),
+			format: request.schema,
+			options: { temperature: 0, num_predict: MAX_OUTPUT_TOKENS },
+			messages: [
+				{ role: "system", content: request.system },
+				{ role: "user", content: request.prompt },
+			],
+		}),
+	});
+	if (!response.ok || !response.body) {
+		throw new Error(
+			`Ollama : ${response.status} ${await response.text().catch(() => "")}`.trim(),
+		);
+	}
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = "";
+	let content = "";
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		buffer += decoder.decode(value, { stream: true });
+		let newline = buffer.indexOf("\n");
+		while (newline >= 0) {
+			const line = buffer.slice(0, newline).trim();
+			buffer = buffer.slice(newline + 1);
+			newline = buffer.indexOf("\n");
+			if (!line) continue;
+			const chunk = JSON.parse(line) as { error?: string; message?: { content?: string } };
+			if (chunk.error) throw new Error(`Ollama : ${chunk.error}`);
+			content += chunk.message?.content ?? "";
+		}
+	}
+	if (!content.trim()) {
+		throw new Error(
+			`${request.model} n'a renvoyé aucune réponse. Essaie un autre modèle, ou Claude Code / Antigravity.`,
+		);
+	}
+	return content;
+}
+
 /** A local model served by Ollama. Nothing leaves the machine. */
 export const ollamaProvider: AutoEditProvider = {
 	async status(): Promise<AutoEditProviderStatus> {
@@ -88,27 +149,14 @@ export const ollamaProvider: AutoEditProvider = {
 		const signal = request.signal
 			? AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)])
 			: AbortSignal.timeout(TIMEOUT_MS);
-		const response = await fetch(`${OLLAMA_URL}/api/chat`, {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			signal,
-			body: JSON.stringify({
-				model: request.model,
-				stream: false,
-				format: request.schema,
-				options: { temperature: 0 },
-				messages: [
-					{ role: "system", content: request.system },
-					{ role: "user", content: request.prompt },
-				],
-			}),
-		});
-		if (!response.ok) {
-			throw new Error(
-				`Ollama : ${response.status} ${await response.text().catch(() => "")}`.trim(),
-			);
+		try {
+			return parseJsonLoose(await chat(request, signal, true));
+		} catch (error) {
+			// Models without a thinking mode reject `think`; ask again without it.
+			if (error instanceof Error && /think/i.test(error.message)) {
+				return parseJsonLoose(await chat(request, signal, false));
+			}
+			throw error;
 		}
-		const body = (await response.json()) as { message?: { content?: string } };
-		return parseJsonLoose(body.message?.content ?? "");
 	},
 };

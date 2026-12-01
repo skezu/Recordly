@@ -1,10 +1,11 @@
 import { ipcMain } from "electron";
 import { isAutoEditPresetId } from "../../src/shared/autoEdit/presets";
-import type {
-	AutoEditAnalyzeRequest,
-	AutoEditProviderId,
-	AutoEditRange,
-	AutoEditSettings,
+import {
+	type AutoEditAnalyzeRequest,
+	type AutoEditProviderId,
+	type AutoEditRange,
+	type AutoEditSettings,
+	MAX_AUTO_EDIT_INSTRUCTIONS,
 } from "../../src/shared/autoEdit/types";
 import { readAppSetting, writeAppSetting } from "../appSettingsStore";
 import { analyzeRecording, readCachedAnalysis } from "./analysis";
@@ -30,7 +31,14 @@ function readSettings(): AutoEditSettings {
 		presetId: isAutoEditPresetId(saved?.presetId) ? saved.presetId : "youtube",
 		providerId: isProviderId(saved?.providerId) ? saved.providerId : "none",
 		model: typeof saved?.model === "string" ? saved.model.slice(0, 200) : undefined,
+		instructions: sanitizeInstructions(saved?.instructions),
 	};
+}
+
+function sanitizeInstructions(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	const trimmed = value.slice(0, MAX_AUTO_EDIT_INSTRUCTIONS);
+	return trimmed.trim() ? trimmed : undefined;
 }
 
 function sanitizeRanges(value: unknown): AutoEditRange[] {
@@ -58,6 +66,7 @@ function sanitizeRequest(value: unknown): AutoEditAnalyzeRequest | null {
 		presetId: isAutoEditPresetId(request.presetId) ? request.presetId : "youtube",
 		providerId: isProviderId(request.providerId) ? request.providerId : "none",
 		model: typeof request.model === "string" ? request.model.slice(0, 200) : undefined,
+		instructions: sanitizeInstructions(request.instructions),
 		language: typeof request.language === "string" ? request.language.slice(0, 16) : undefined,
 		captionModelId:
 			typeof request.captionModelId === "string" ? request.captionModelId : undefined,
@@ -92,6 +101,7 @@ export function registerAutoEditHandlers() {
 			presetId: isAutoEditPresetId(next.presetId) ? next.presetId : "youtube",
 			providerId: isProviderId(next.providerId) ? next.providerId : "none",
 			model: typeof next.model === "string" ? next.model.slice(0, 200) : undefined,
+			instructions: sanitizeInstructions(next.instructions),
 		};
 		writeAppSetting(SETTINGS_KEY, settings);
 		return settings;

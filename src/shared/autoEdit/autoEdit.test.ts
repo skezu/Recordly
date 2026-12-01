@@ -139,7 +139,10 @@ describe("validateDrops", () => {
 	it("ignores a window where most clauses would be removed", () => {
 		const result = validateDrops(
 			{
-				drops: ["S001", "S002", "S003", "S004"].map((id) => ({ id, type: "false_start" })),
+				drops: ["S001", "S002", "S003", "S004", "S005"].map((id) => ({
+					id,
+					type: "false_start",
+				})),
 			},
 			window,
 			["false_start"],
@@ -166,6 +169,28 @@ describe("buildAutoEditPrompt", () => {
 		expect(light).toContain('"retake"');
 		expect(light).not.toContain('"filler":');
 		expect(buildAutoEditPrompt(clauses, AUTO_EDIT_PRESETS.tight)).toContain('"filler":');
+	});
+
+	it("asks for meaning-based retakes, not restart keywords", () => {
+		const prompt = buildAutoEditPrompt([], AUTO_EDIT_PRESETS.youtube);
+		expect(prompt).toContain("same information");
+		expect(prompt).not.toMatch(/strong signals/);
+	});
+
+	it("adds the author's guidance only when there is some", () => {
+		const clauses = buildClauses(words([["bonjour", 0, 400]]));
+		expect(
+			buildAutoEditPrompt(clauses, AUTO_EDIT_PRESETS.youtube, "fr", "fr", "  "),
+		).not.toContain("Instructions from the video's author");
+		const guided = buildAutoEditPrompt(
+			clauses,
+			AUTO_EDIT_PRESETS.youtube,
+			"fr",
+			"fr",
+			"Garde les blagues.",
+		);
+		expect(guided).toContain("Instructions from the video's author");
+		expect(guided).toContain("Garde les blagues.");
 	});
 });
 

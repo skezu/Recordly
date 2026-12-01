@@ -17,7 +17,11 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { AUTO_EDIT_PRESETS } from "@/shared/autoEdit/presets";
-import type { AutoEditProposal, AutoEditProviderId } from "@/shared/autoEdit/types";
+import {
+	type AutoEditProposal,
+	type AutoEditProviderId,
+	MAX_AUTO_EDIT_INSTRUCTIONS,
+} from "@/shared/autoEdit/types";
 import { formatTimestamp } from "./strings";
 import {
 	type AutoEditFilter,
@@ -209,6 +213,33 @@ export function AutoEditPanel(props: AutoEditPanelProps) {
 						</div>
 					)}
 				</div>
+
+				{c.providerId !== "none" && (
+					<label className="flex flex-col gap-1.5">
+						<span className="flex items-baseline justify-between text-[11px] font-medium text-muted-foreground">
+							<span>
+								{text.instructions}{" "}
+								<span className="font-normal opacity-70">
+									({text.instructionsOptional})
+								</span>
+							</span>
+							{c.instructions.length > MAX_AUTO_EDIT_INSTRUCTIONS * 0.8 && (
+								<span className="tabular-nums">
+									{c.instructions.length}/{MAX_AUTO_EDIT_INSTRUCTIONS}
+								</span>
+							)}
+						</span>
+						<textarea
+							value={c.instructions}
+							disabled={c.running}
+							maxLength={MAX_AUTO_EDIT_INSTRUCTIONS}
+							rows={3}
+							placeholder={text.instructionsPlaceholder}
+							onChange={(event) => c.setInstructions(event.target.value)}
+							className="min-h-16 w-full resize-y rounded-lg border border-border bg-transparent px-2.5 py-2 text-xs leading-relaxed placeholder:text-muted-foreground/70 focus:border-accent focus:outline-none disabled:opacity-60"
+						/>
+					</label>
+				)}
 
 				{c.running ? (
 					<div className="flex flex-col gap-2">

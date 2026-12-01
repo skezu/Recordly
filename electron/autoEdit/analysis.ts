@@ -50,12 +50,20 @@ export interface AnalysisContext {
 	onProgress: (progress: AutoEditProgress) => void;
 }
 
+/** Instructions only matter when an agent reads them. */
+function usedInstructions(request: Pick<AutoEditAnalyzeRequest, "providerId" | "instructions">) {
+	return request.providerId === "none" ? "" : (request.instructions?.trim() ?? "");
+}
+
 function cachePath(videoPath: string) {
 	return `${videoPath}.autoedit.json`;
 }
 
 export async function readCachedAnalysis(
-	request: Pick<AutoEditAnalyzeRequest, "videoPath" | "presetId" | "providerId" | "model">,
+	request: Pick<
+		AutoEditAnalyzeRequest,
+		"videoPath" | "presetId" | "providerId" | "model" | "instructions"
+	>,
 ): Promise<AutoEditAnalysisResult | null> {
 	const videoPath = normalizeVideoSourcePath(request.videoPath);
 	if (!videoPath) return null;
@@ -69,6 +77,7 @@ export async function readCachedAnalysis(
 			cached.presetId === request.presetId &&
 			cached.providerId === request.providerId &&
 			(cached.model ?? "") === (request.model ?? "") &&
+			(cached.instructions ?? "") === usedInstructions(request) &&
 			cacheStat.mtimeMs >= videoStat.mtimeMs &&
 			Array.isArray(cached.proposals)
 		) {
@@ -251,6 +260,7 @@ export async function analyzeRecording(
 						preset,
 						request.language,
 						request.reasonLocale,
+						request.instructions,
 					),
 					system: SYSTEM_PROMPT,
 					schema: AUTO_EDIT_DROPS_SCHEMA,
@@ -272,6 +282,7 @@ export async function analyzeRecording(
 			presetId: preset.id,
 			providerId: request.providerId,
 			model: request.providerId === "none" ? undefined : request.model,
+			instructions: usedInstructions(request) || undefined,
 			sourceDurationMs,
 			proposals: planCuts({
 				preset,

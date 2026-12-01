@@ -19,7 +19,10 @@ const api = {
 	setSettings: (settings: Partial<AutoEditSettings>): Promise<AutoEditSettings> =>
 		ipcRenderer.invoke("auto-edit:set-settings", settings),
 	getCachedAnalysis: (
-		request: Pick<AutoEditAnalyzeRequest, "videoPath" | "presetId" | "providerId" | "model">,
+		request: Pick<
+			AutoEditAnalyzeRequest,
+			"videoPath" | "presetId" | "providerId" | "model" | "instructions"
+		>,
 	): Promise<AutoEditAnalysisResult | null> => ipcRenderer.invoke("auto-edit:cached", request),
 	analyze: (request: AutoEditAnalyzeRequest): Promise<AutoEditAnalyzeResponse> =>
 		ipcRenderer.invoke("auto-edit:analyze", request),

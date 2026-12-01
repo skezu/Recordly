@@ -60,6 +60,10 @@ const fr = {
 	cached: "Résultat de la dernière analyse",
 	speedLabel: (speed: number) => `×${speed}`,
 	failed: "L'analyse a échoué",
+	instructions: "Consignes pour l'agent",
+	instructionsOptional: "optionnel",
+	instructionsPlaceholder:
+		"Ex. : garde les blagues, coupe tout passage sur la météo, l'intro doit tenir en 20 s…",
 };
 
 type AutoEditStrings = typeof fr;
@@ -114,6 +118,10 @@ const en: AutoEditStrings = {
 	cached: "Result of the last analysis",
 	speedLabel: (speed) => `×${speed}`,
 	failed: "The analysis failed",
+	instructions: "Guidance for the agent",
+	instructionsOptional: "optional",
+	instructionsPlaceholder:
+		"E.g. keep the jokes, cut anything about the weather, keep the intro under 20 s…",
 };
 
 export function getAutoEditStrings(locale: string | undefined): AutoEditStrings {
