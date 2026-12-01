@@ -297,7 +297,7 @@ export async function detectSilenceIntervals(options: {
 	return parseSilenceIntervals(stderr ?? "");
 }
 
-async function generateCaptionsForSource(
+export async function generateCaptionsForSource(
 	options: AutoCaptionGenerationOptions & {
 		candidates: CaptionAudioCandidate[];
 	},

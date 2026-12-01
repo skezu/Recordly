@@ -292,3 +292,18 @@ describe("planCuts", () => {
 		).toBe(4000);
 	});
 });
+
+describe("cursorActivityRanges", () => {
+	it("turns movement and clicks into padded, merged ranges and ignores jitter", async () => {
+		const { cursorActivityRanges } = await import("./cursorActivity");
+		expect(
+			cursorActivityRanges([
+				{ timeMs: 0, cx: 0.5, cy: 0.5 },
+				{ timeMs: 1000, cx: 0.5005, cy: 0.5 },
+				{ timeMs: 2000, cx: 0.6, cy: 0.5 },
+				{ timeMs: 2100, cx: 0.6, cy: 0.5, interactionType: "click" },
+				{ timeMs: 9000, cx: 0.6, cy: 0.5 },
+			]),
+		).toEqual([{ startMs: 700, endMs: 2400 }]);
+	});
+});

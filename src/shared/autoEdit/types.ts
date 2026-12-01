@@ -107,6 +107,8 @@ export interface AutoEditAnalyzeRequest {
 	model?: string;
 	language?: string;
 	captionModelId?: string;
+	/** Recording length as the editor sees it. */
+	sourceDurationMs?: number;
 	/** Source-time ranges where the cursor moves or clicks. */
 	cursorActivity: AutoEditRange[];
 	/** Reuse a cached analysis for the same video, preset and model. */

@@ -170,4 +170,6 @@ export interface SettingsPanelProps {
 	onCaptionDelete?: (id: string) => void;
 	nativeCaptureUnavailableSession?: boolean;
 	onOpenNativeCaptureUnavailableModal?: () => void;
+	/** Fork: AI auto-edit panel. */
+	autoEdit?: import("../autoEdit/useAutoEditController").AutoEditPanelProps;
 }

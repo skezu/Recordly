@@ -275,6 +275,8 @@ export function useClipRegionCommands({
 	};
 
 	return {
+		// Fork: auto-edit replaces the clip sequence through the same ripple path.
+		applySequence,
 		canMergeClips,
 		handleClipMerge,
 		handleSelectClip,

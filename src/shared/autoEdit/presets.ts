@@ -79,7 +79,7 @@ export function getAutoEditPreset(id: string | undefined): AutoEditPreset {
 }
 
 export function isAutoEditPresetId(id: unknown): id is AutoEditPresetId {
-	return typeof id === "string" && Object.prototype.hasOwnProperty.call(AUTO_EDIT_PRESETS, id);
+	return typeof id === "string" && Object.keys(AUTO_EDIT_PRESETS).includes(id);
 }
 
 /** Pure hesitation sounds, removed without the model. Contextual fillers are left to it. */

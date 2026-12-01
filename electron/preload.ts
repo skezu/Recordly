@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { CaptionModelDownloadProgress, CaptionModelId } from "../src/shared/captionModels";
 import type { CloudBillingInput } from "../src/types/cloudBilling";
+import { exposeAutoEditApi } from "./autoEdit/preload";
 import type { HudOverlayRegion } from "./hudOverlayBounds";
 import type { RecordingSessionData } from "./ipc/types";
 import { invokeWithDiagnostics, sendOperationDiagnostic } from "./preloadDiagnostics";
@@ -1372,3 +1373,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		return () => ipcRenderer.removeListener("countdown-tick", listener);
 	},
 });
+
+exposeAutoEditApi();

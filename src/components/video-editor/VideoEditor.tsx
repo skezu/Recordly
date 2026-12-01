@@ -387,7 +387,22 @@ function VideoEditorContent() {
 			exportSettings={exportSettings}
 			exportSession={exportSession}
 			exportDimensions={exportDimensions}
-			settingsPanelProps={settingsPanelProps}
+			settingsPanelProps={{
+				...settingsPanelProps,
+				// Fork: AI auto-edit panel (src/components/video-editor/autoEdit).
+				autoEdit: {
+					videoSourcePath,
+					sourceDurationMs: duration * 1000,
+					clipRegions: timeline.clipRegions,
+					nextClipIdRef,
+					applyClipSequence: clipCommands.applySequence,
+					cursorTelemetry: editing.cursor.normalizedCursorTelemetry,
+					seekTimeline: editing.playback.handleSeek,
+					startPlayback: editing.playback.startPlayback,
+					togglePlayPause: editing.playback.togglePlayPause,
+					isPlaying,
+				},
+			}}
 			headerLeftControlsPaddingClass={headerLeftControlsPaddingClass}
 			hasCaptionsForSidecar={hasCaptionsForSidecar}
 			nvidiaCudaExportAvailable={nvidiaCudaExportAvailable}

@@ -1,6 +1,7 @@
 import { BrowserWindow } from "electron";
 import { usesPrimaryInstanceSession } from "../appPaths";
 import { type AuthFlowStorageHooks, registerAuthStorageHandlers } from "../authStorage";
+import { registerAutoEditHandlers } from "../autoEdit/register";
 import { registerAnnouncementHandlers } from "./register/announcements";
 import { registerAssetHandlers } from "./register/assets";
 import { registerCaptionHandlers } from "./register/captions";
@@ -90,4 +91,5 @@ export function registerIpcHandlers(
 	registerCloudBillingHandlers();
 	registerProjectHandlers();
 	registerSettingsHandlers();
+	registerAutoEditHandlers();
 }

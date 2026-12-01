@@ -1,11 +1,20 @@
 import { Button, Card, Label, Separator, Switch, ToggleButton, Tooltip } from "@heroui/react";
 import type { ComponentProps, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
-import { Camera, ClosedCaptioning, Cursor, FrameCorners, Gear } from "@/components/ui/icons";
+import {
+	Camera,
+	ClosedCaptioning,
+	Cursor,
+	FrameCorners,
+	Gear,
+	MagicWand,
+} from "@/components/ui/icons";
 import { SlidingHighlightGroup } from "@/components/ui/sliding-highlight";
 import { SlidingToggleButtonGroup } from "@/components/ui/toggle-group";
 import type { useI18n } from "@/contexts/I18nContext";
 import { useI18n as useUiLocale } from "@/contexts/I18nContext";
+import { AutoEditPanel } from "../autoEdit/AutoEditPanel";
+import { getAutoEditStrings } from "../autoEdit/strings";
 import ExtensionManager from "../ExtensionManager";
 import type { useVideoEditorPresets } from "../presets/useVideoEditorPresets";
 import { SettingsPanel } from "../SettingsPanel";
@@ -56,7 +65,7 @@ export function EditorSidebar({
 	panelContent,
 	presets,
 }: Props) {
-	const { t: uiText } = useUiLocale();
+	const { t: uiText, locale: uiLocale } = useUiLocale();
 	const [advancedSections, setAdvancedSections] = useState<Record<string, boolean>>({});
 	const advanced = advancedSections[activeSection] ?? false;
 	const selectedAnnotation = settingsPanelProps.annotationRegions?.find(
@@ -81,8 +90,14 @@ export function EditorSidebar({
 				label: t("settings.sections.captions", "Captions"),
 				icon: ClosedCaptioning,
 			},
+			// Fork: AI auto-edit (src/components/video-editor/autoEdit).
+			{
+				id: "ext:auto-edit" as const,
+				label: getAutoEditStrings(uiLocale).title,
+				icon: MagicWand,
+			},
 		],
-		[t],
+		[t, uiLocale],
 	);
 	return (
 		<div className="flex min-h-0 shrink-0 pb-3 pr-2">
@@ -189,6 +204,13 @@ export function EditorSidebar({
 							</header>
 							{activeSection === "extensions" ? (
 								<ExtensionManager />
+							) : activeSection === "ext:auto-edit" && settingsPanelProps.autoEdit ? (
+								<div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 pb-6 pt-1">
+									<AutoEditPanel
+										{...settingsPanelProps.autoEdit}
+										locale={uiLocale}
+									/>
+								</div>
 							) : (
 								<SettingsPanel {...settingsPanelProps} advanced={advanced} />
 							)}
