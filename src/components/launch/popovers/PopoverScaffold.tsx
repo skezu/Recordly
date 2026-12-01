@@ -18,6 +18,8 @@ import styles from "../LaunchWindow.module.css";
 import "../launchTheme.css";
 import { useHudInteraction } from "../contexts/HudInteractionContext";
 import type { DeviceOption } from "./launchPopoverTypes";
+import { getHudPopoverOffsetAdjustment } from "../hudAppearance/hudAppearance";
+import { useHudAppearance } from "../hudAppearance/useHudAppearance";
 
 export function DropdownItem({
 	onClick,
@@ -121,6 +123,8 @@ export function HudPopover({
 				"aria-describedby": descriptionId,
 			})
 		: trigger;
+	// Fork: keep the menu clear of a zoomed recording bar.
+	const { appearance: hudAppearance } = useHudAppearance();
 	return (
 		<Popover open={open} onOpenChange={onOpenChange} modal={true}>
 			<PopoverTrigger asChild>
@@ -145,7 +149,7 @@ export function HudPopover({
 				unstyled
 				side="top"
 				align={align}
-				sideOffset={8}
+				sideOffset={8 + getHudPopoverOffsetAdjustment(hudAppearance.scale)}
 				avoidCollisions
 				collisionPadding={10}
 				usePortal={false}

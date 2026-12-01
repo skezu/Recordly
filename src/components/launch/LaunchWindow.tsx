@@ -30,6 +30,8 @@ import { useLaunchWindowActions } from "./hooks/useLaunchWindowActions";
 import { useLaunchWindowSystemState } from "./hooks/useLaunchWindowSystemState";
 import { useRecordingTimer } from "./hooks/useRecordingTimer";
 import { useWebcamPreviewOverlay } from "./hooks/useWebcamPreviewOverlay";
+import { getHudBarStyle, getHudLayoutParts } from "./hudAppearance/hudAppearance";
+import { useHudAppearance } from "./hudAppearance/useHudAppearance";
 import { getHudInteractiveBounds } from "./hudMousePassthrough";
 import styles from "./LaunchWindow.module.css";
 import { MarqueeText } from "./MarqueeText";
@@ -56,6 +58,9 @@ function LaunchWindowContent() {
 	const captureT = useScopedT("capture");
 	const { openId } = useLaunchPopoverCoordinator();
 	const [discarding, setDiscarding] = useState(false);
+	// Fork: size, layout and background chosen in Settings → Recording → Recording bar.
+	const { appearance: hudAppearance } = useHudAppearance();
+	const hudParts = getHudLayoutParts(hudAppearance.layout);
 
 	const {
 		recording,
@@ -381,21 +386,23 @@ function LaunchWindowContent() {
 			>
 				<Button
 					variant="ghost"
-					size="lg"
-					className={`${styles.electronNoDrag} ${styles.sourceControl} group gap-2`}
+					size={hudParts.sourceLabel ? "lg" : "icon"}
+					className={`${styles.electronNoDrag} ${hudParts.sourceLabel ? styles.sourceControl : ""} group gap-2`}
 					aria-label={captureT("chooseSource")}
 					aria-describedby={hasSelectedSource ? sourceDescriptionId : undefined}
 					disabled={isPickerPending || !sourceReady || recording || finalizing}
 					onClick={() => void handlePickOnScreen()}
 				>
 					<MonitorIcon size={18} className="size-5 shrink-0" />
-					<div className="min-w-0 overflow-hidden">
-						{hasSelectedSource ? (
-							<MarqueeText text={selectedSource} />
-						) : (
-							<span>{captureT("pickSource")}</span>
-						)}
-					</div>
+					{hudParts.sourceLabel && (
+						<div className="min-w-0 overflow-hidden">
+							{hasSelectedSource ? (
+								<MarqueeText text={selectedSource} />
+							) : (
+								<span>{captureT("pickSource")}</span>
+							)}
+						</div>
+					)}
 				</Button>
 			</HudTooltip>
 			{hasSelectedSource && (
@@ -403,7 +410,7 @@ function LaunchWindowContent() {
 					{selectedSource}
 				</span>
 			)}
-			<span aria-hidden="true" className={styles.sourceDivider} />
+			{hudParts.dividers && <span aria-hidden="true" className={styles.sourceDivider} />}
 			<MicPopover
 				disabled={recording || countdownActive}
 				systemAudioEnabled={systemAudioEnabled}
@@ -488,25 +495,27 @@ function LaunchWindowContent() {
 				}
 			/>
 
-			<CountdownPopover
-				countdownDelay={countdownDelay}
-				onSelectDelay={setCountdownDelay}
-				trigger={
-					<Button
-						variant="ghost"
-						size="icon"
-						iconSize="lg"
-						disabled={countdownActive}
-						aria-label={t("recording.countdownDelay")}
-						className={countdownDelay > 0 ? "text-accent" : ""}
-					>
-						<CountdownDelayIcon seconds={countdownDelay} className="size-5" />
-					</Button>
-				}
-			/>
+			{hudParts.countdown && (
+				<CountdownPopover
+					countdownDelay={countdownDelay}
+					onSelectDelay={setCountdownDelay}
+					trigger={
+						<Button
+							variant="ghost"
+							size="icon"
+							iconSize="lg"
+							disabled={countdownActive}
+							aria-label={t("recording.countdownDelay")}
+							className={countdownDelay > 0 ? "text-accent" : ""}
+						>
+							<CountdownDelayIcon seconds={countdownDelay} className="size-5" />
+						</Button>
+					}
+				/>
+			)}
 
-			<span aria-hidden="true" className={styles.sourceDivider} />
-			{homeButton}
+			{hudParts.dividers && <span aria-hidden="true" className={styles.sourceDivider} />}
+			{hudParts.home && homeButton}
 			<HudTooltip label={t("recording.hideHud")}>
 				<Button
 					variant="ghost"
@@ -543,6 +552,8 @@ function LaunchWindowContent() {
 			<div
 				ref={hudBarRef}
 				data-hud-surface
+				data-hud-layout={hudAppearance.layout}
+				style={getHudBarStyle(hudAppearance)}
 				onPointerDownCapture={finishHudTransition}
 				data-hud-dragging={isHudDragging}
 				className={`${styles.bar} ${styles.recordingBar} ${useNativeHudBarDrag ? styles.electronDrag : ""} launch-theme pointer-events-auto`}

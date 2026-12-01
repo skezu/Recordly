@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { ErrorReportButton } from "@/components/feedback/ErrorReportButton";
 import { LocalizedError } from "@/components/feedback/LocalizedError";
+import { HudAppearanceSettings } from "@/components/launch/hudAppearance/HudAppearanceSettings";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/contexts/I18nContext";
@@ -271,6 +272,8 @@ export function DashboardSettings({
 							{t("settings.application.retry", "Try again")}
 						</Button>
 					)}
+					{/* Fork: recording bar appearance (src/components/launch/hudAppearance). */}
+					<HudAppearanceSettings />
 				</SettingsCategory>
 				<SettingsCategory category="general">
 					<header className="dashboard-settings-group dashboard-settings-subgroup">

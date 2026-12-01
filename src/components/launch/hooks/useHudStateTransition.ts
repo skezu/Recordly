@@ -25,11 +25,13 @@ export function useHudStateTransition(
 		const interrupted = animations.current.some(
 			(animation) => animation.playState === "running",
 		);
-		const fromWidth = interrupted ? node.getBoundingClientRect().width : origin?.width;
+		const fromWidth = interrupted ? node.offsetWidth : origin?.width;
 		const fromRadius = interrupted ? getComputedStyle(node).borderRadius : origin?.radius;
 		for (const animation of animations.current) animation.cancel();
 		animations.current = [];
-		const width = node.getBoundingClientRect().width;
+		// Layout width, the unit the `width` keyframes use. A bounding rect includes
+		// CSS zoom (fork: the HUD size setting), which would overshoot mid-animation.
+		const width = node.offsetWidth;
 		const radius = getComputedStyle(node).borderRadius;
 		previous.current = { node, width, radius, state, docked };
 		if (
