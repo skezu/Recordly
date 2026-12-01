@@ -37,6 +37,8 @@ const KIND_RANK: Record<AutoEditProposalKind, number> = {
 };
 
 const MIN_RANGE_MS = 40;
+/** A silence this close to the start or end of the recording is its head or tail. */
+const EDGE_MS = 50;
 
 function clamp(range: AutoEditRange, durationMs: number): AutoEditRange {
 	return {
@@ -58,20 +60,16 @@ function silenceCandidates(input: PlanCutsInput): {
 	const { preset } = input;
 	const cuts: Candidate[] = [];
 	const speeds: Candidate[] = [];
-	const firstWordMs = input.words.length ? Math.min(...input.words.map((w) => w.startMs)) : null;
-	const lastWordMs = input.words.length ? Math.max(...input.words.map((w) => w.endMs)) : null;
+	const durationMs = input.sourceDurationMs;
 
 	for (const silence of speechFreeSilences(input.silences, input.words)) {
 		if (rangeLength(silence) < preset.minSilenceMs) continue;
-		// Keep breathing room next to speech; the recording's head and tail need none.
-		const startMs =
-			firstWordMs !== null && silence.startMs > firstWordMs
-				? silence.startMs + preset.padAfterMs
-				: silence.startMs;
-		const endMs =
-			lastWordMs !== null && silence.endMs < lastWordMs
-				? silence.endMs - preset.padBeforeMs
-				: silence.endMs;
+		// Keep breathing room next to sound, whether or not a transcript exists.
+		// Only the recording's own head and tail need none.
+		const atHead = silence.startMs <= EDGE_MS;
+		const atTail = silence.endMs >= durationMs - EDGE_MS;
+		const startMs = atHead ? silence.startMs : silence.startMs + preset.padAfterMs;
+		const endMs = atTail ? silence.endMs : silence.endMs - preset.padBeforeMs;
 		const range = { startMs, endMs };
 		if (rangeLength(range) < preset.minGapMs) continue;
 

@@ -61,6 +61,10 @@ function sanitizeRequest(value: unknown): AutoEditAnalyzeRequest | null {
 		language: typeof request.language === "string" ? request.language.slice(0, 16) : undefined,
 		captionModelId:
 			typeof request.captionModelId === "string" ? request.captionModelId : undefined,
+		reasonLocale:
+			typeof request.reasonLocale === "string"
+				? request.reasonLocale.slice(0, 16)
+				: undefined,
 		sourceDurationMs: Number.isFinite(request.sourceDurationMs)
 			? (request.sourceDurationMs as number)
 			: undefined,

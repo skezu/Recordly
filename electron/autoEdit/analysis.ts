@@ -15,8 +15,13 @@ import type {
 	AutoEditWord,
 } from "../../src/shared/autoEdit/types";
 import { validateDrops } from "../../src/shared/autoEdit/validateDrops";
-import { type CaptionModelId, isCaptionModelId } from "../../src/shared/captionModels";
+import {
+	CAPTION_MODELS,
+	type CaptionModelId,
+	isCaptionModelId,
+} from "../../src/shared/captionModels";
 import { readAppSetting } from "../appSettingsStore";
+import { getCaptionModelStatus } from "../ipc/captions/captionModels";
 import {
 	extractCaptionAudioSource,
 	generateCaptionsForSource,
@@ -95,10 +100,23 @@ async function wavDurationMs(wavPath: string): Promise<number> {
 	return Math.max(0, Math.round(((size - 44) * 1000) / (16_000 * 2)));
 }
 
-function resolveCaptionModelId(requested: unknown): CaptionModelId {
-	if (isCaptionModelId(requested)) return requested;
+/** The preferred caption model if it is installed, otherwise any installed one. */
+async function resolveCaptionModelId(requested: unknown): Promise<CaptionModelId> {
 	const saved = readAppSetting("recordly.captions.model");
-	return isCaptionModelId(saved) ? saved : "parakeet-v3";
+	const preferred: CaptionModelId = isCaptionModelId(requested)
+		? requested
+		: isCaptionModelId(saved)
+			? saved
+			: "parakeet-v3";
+	const order = [
+		preferred,
+		...CAPTION_MODELS.map((model) => model.id).filter((id) => id !== preferred),
+	];
+	for (const id of order) {
+		const status = await getCaptionModelStatus(id).catch(() => null);
+		if (status?.exists) return id;
+	}
+	return preferred;
 }
 
 export async function analyzeRecording(
@@ -160,19 +178,26 @@ export async function analyzeRecording(
 		try {
 			const transcript = await generateCaptionsForSource({
 				videoPath,
-				captionModelId: resolveCaptionModelId(request.captionModelId),
+				captionModelId: await resolveCaptionModelId(request.captionModelId),
 				language: request.language || "auto",
 				candidates: voiceCandidates,
 			});
 			words = wordsFromCues(transcript.cues);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
-			if (/download|select a whisper model|caption model/i.test(message)) {
+			const modelMissing = /download|select a whisper model|caption model/i.test(message);
+			if (modelMissing && request.providerId !== "none") {
 				throw new Error(
 					"MODEL_MISSING: Télécharge un modèle de transcription pour repérer les reprises.",
 				);
 			}
-			throw error;
+			// Without AI, gaps and speed-ups still work from the audio alone.
+			if (request.providerId !== "none") throw error;
+			warnings.push(
+				modelMissing
+					? "Sans modèle de transcription, les hésitations ne sont pas repérées."
+					: "La transcription a échoué ; seuls les blancs ont été analysés.",
+			);
 		}
 		signal.throwIfAborted();
 
@@ -221,7 +246,12 @@ export async function analyzeRecording(
 						: "L'agent relit la transcription…",
 				);
 				const raw = await provider.complete({
-					prompt: buildAutoEditPrompt(window.clauses, preset, request.language),
+					prompt: buildAutoEditPrompt(
+						window.clauses,
+						preset,
+						request.language,
+						request.reasonLocale,
+					),
 					system: SYSTEM_PROMPT,
 					schema: AUTO_EDIT_DROPS_SCHEMA,
 					model: request.model,

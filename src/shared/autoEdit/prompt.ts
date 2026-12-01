@@ -45,7 +45,9 @@ export function buildAutoEditPrompt(
 	clauses: AutoEditClause[],
 	preset: AutoEditPreset,
 	language?: string,
+	reasonLocale?: string,
 ): string {
+	const reasonLanguage = reasonLocale?.toLowerCase().startsWith("fr") ? "French" : "English";
 	const transcript = clauses.map((clause) => `[${clause.id}] ${clause.text}`).join("\n");
 	return `You are the editor of a screen recording with voice-over (a tutorial or a demo). The transcript below is split into numbered clauses. Spoken language: ${language || "auto-detected (often French)"}.
 
@@ -55,10 +57,11 @@ ${describeTypes(preset)}
 Rules:
 - Return clause ids only. Never invent ids.
 - For a retake, always keep the last complete version, unless it is clearly worse (cut off, abandoned).
-- Explicit restart markers are strong signals: "non attends", "je reprends", "je recommence", "pardon", "bref", "let me redo that", "sorry", "wait".
+- Explicit restart markers are strong signals: "non attends", "je reprends", "je recommence", "pardon", "bref", "let me redo that", "sorry", "wait". When one appears, drop BOTH the abandoned attempt just before it AND the clause holding the marker, and keep the new attempt that follows.
+- Example: [S010] "donc on va ouvrir le" / [S011] "non attends je reprends" / [S012] "donc on va ouvrir le fichier." → drop S010 (retake, keptId S012) and S011 (retake, keptId S012).
 - Do NOT remove intentional repetitions used for emphasis, enumerations, or anything that adds information.
 - When unsure, keep the clause. Removing good content is worse than keeping a small mistake.
-- Keep reasons short (under 12 words), in the speaker's language.
+- Write every reason in ${reasonLanguage}, under 12 words.
 
 Transcript:
 ${transcript}

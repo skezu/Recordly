@@ -307,3 +307,27 @@ describe("cursorActivityRanges", () => {
 		).toEqual([{ startMs: 700, endMs: 2400 }]);
 	});
 });
+
+describe("planCuts without a transcript", () => {
+	it("still keeps padding next to sound, except at the recording's head and tail", async () => {
+		const { planCuts } = await import("./planCuts");
+		const proposals = planCuts({
+			preset: AUTO_EDIT_PRESETS.youtube,
+			sourceDurationMs: 10_000,
+			words: [],
+			clauses: [],
+			activity: [],
+			drops: [],
+			silences: [
+				{ startMs: 0, endMs: 1000 },
+				{ startMs: 4000, endMs: 6000 },
+				{ startMs: 9000, endMs: 10_000 },
+			],
+		});
+		expect(proposals.map((p) => [p.sourceStartMs, p.sourceEndMs])).toEqual([
+			[0, 900],
+			[4150, 5900],
+			[9150, 10_000],
+		]);
+	});
+});

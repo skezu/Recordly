@@ -130,7 +130,7 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 
 	// Show the last analysis for this video and settings without running it again.
 	useEffect(() => {
-		if (!api || !props.videoSourcePath || running) return;
+		if (!api || !props.videoSourcePath) return;
 		let disposed = false;
 		void api
 			.getCachedAnalysis({ videoPath: props.videoSourcePath, presetId, providerId, model })
@@ -143,7 +143,8 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 		return () => {
 			disposed = true;
 		};
-	}, [api, props.videoSourcePath, presetId, providerId, model, running]);
+		// Not keyed on `running`: a finished analysis must not be relabelled as cached.
+	}, [api, props.videoSourcePath, presetId, providerId, model]);
 
 	useEffect(() => {
 		if (!api) return;
@@ -177,6 +178,7 @@ export function useAutoEditController(props: AutoEditPanelProps) {
 				providerId,
 				model: providerId === "none" ? undefined : model,
 				captionModelId: savedCaptionModelId(),
+				reasonLocale: props.locale,
 				sourceDurationMs: props.sourceDurationMs,
 				cursorActivity: cursorActivityRanges(props.cursorTelemetry),
 				useCache: false,

@@ -107,6 +107,8 @@ export interface AutoEditAnalyzeRequest {
 	model?: string;
 	language?: string;
 	captionModelId?: string;
+	/** UI locale, for the reasons the agent writes. */
+	reasonLocale?: string;
 	/** Recording length as the editor sees it. */
 	sourceDurationMs?: number;
 	/** Source-time ranges where the cursor moves or clicks. */

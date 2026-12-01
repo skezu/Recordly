@@ -127,9 +127,10 @@ export function formatDuration(ms: number): string {
 	return minutes > 0 ? `${minutes} min ${String(seconds).padStart(2, "0")} s` : `${seconds} s`;
 }
 
+/** m:ss.d — tenths matter for the short gaps auto edit removes. */
 export function formatTimestamp(ms: number): string {
-	const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-	const minutes = Math.floor(totalSeconds / 60);
-	const seconds = totalSeconds % 60;
-	return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+	const tenths = Math.max(0, Math.round(ms / 100));
+	const minutes = Math.floor(tenths / 600);
+	const seconds = Math.floor((tenths % 600) / 10);
+	return `${minutes}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
 }
